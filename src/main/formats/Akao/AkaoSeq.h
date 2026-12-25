@@ -233,6 +233,7 @@ class AkaoTrack final
   std::array<u32, 4> loop_begin_loc;
   u16 loop_layer;
   std::array<u16, 4> loop_counter;
+  std::array<u16, 4> loop_last_branch;  // the last play on which a branch in the loop is taken
   u16 last_delta_time;
   bool use_one_time_delta_time;
   u8 one_time_delta_time;

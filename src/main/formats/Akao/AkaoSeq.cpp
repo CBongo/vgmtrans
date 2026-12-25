@@ -544,6 +544,7 @@ void AkaoTrack::resetVars() {
   std::ranges::fill(loop_begin_loc, 0);
   loop_layer = 0;
   std::ranges::fill(loop_counter, 0);
+  std::ranges::fill(loop_last_branch, 0);
 
   last_delta_time = 0;
   use_one_time_delta_time = false;
@@ -951,6 +952,7 @@ bool AkaoTrack::readEvent() {
       loop_layer = (loop_layer + 1) & 3;
       loop_begin_loc[loop_layer] = curOffset;
       loop_counter[loop_layer] = 0;
+      loop_last_branch[loop_layer] = 0;
       break;
 
     case EVENT_LOOP_UNTIL: {
@@ -973,10 +975,18 @@ bool AkaoTrack::readEvent() {
     }
 
     case EVENT_LOOP_AGAIN: {
-      addGenericEvent(beginOffset, curOffset - beginOffset, "Repeat Again", "", Type::Loop);
+      const u32 length = curOffset - beginOffset;
 
       loop_counter[loop_layer]++;
       curOffset = loop_begin_loc[loop_layer];
+
+      if (loop_counter[loop_layer] < loop_last_branch[loop_layer]) {
+        // A branch in this loop is taken on a later play
+        addGenericEvent(beginOffset, length, "Repeat Again", "", Type::Loop);
+      }
+      else if (!addLoopForever(beginOffset, length, "Repeat Again")) {
+        return anyUnvisitedJumpDestinations();
+      }
       break;
     }
 
@@ -1318,6 +1328,7 @@ bool AkaoTrack::readEvent() {
     case EVENT_LOOP_BRANCH: {
       const u8 raw_count = readByte(curOffset++);
       const u16 count = raw_count == 0 ? 256 : raw_count;
+      loop_last_branch[loop_layer] = max(loop_last_branch[loop_layer], count);
       const s16 relative_offset = readShort(curOffset);
       const u32 dest = curOffset + relative_offset + (version >= AkaoPs1Version::VERSION_3_0 ? 0 : 2);
       curOffset += 2;
@@ -1335,6 +1346,7 @@ bool AkaoTrack::readEvent() {
     case EVENT_LOOP_BREAK: {
       const u8 raw_count = readByte(curOffset++);
       const u16 count = raw_count == 0 ? 256 : raw_count;
+      loop_last_branch[loop_layer] = max(loop_last_branch[loop_layer], count);
       const s16 relative_offset = readShort(curOffset);
       const u32 dest = curOffset + relative_offset + (version >= AkaoPs1Version::VERSION_3_0 ? 0 : 2);
       curOffset += 2;
