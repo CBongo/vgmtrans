@@ -448,8 +448,8 @@ void AkaoSeq::LoadEventMap()
     sub_event_map[0x09] = EVENT_LOOP_BREAK;
     sub_event_map[0x0a] = EVENT_PROGCHANGE_NO_ATTACK;
     sub_event_map[0x0b] = EVENT_FC_0B;
-    sub_event_map[0x0c] = EVENT_UNIMPLEMENTED; // Formerly used in Chocobo Dungeon but not implemented in this later version. Aside from that, Vagrant Story uses this opcode for a different operation (See 0x8001B70C)
-    sub_event_map[0x0d] = EVENT_UNIMPLEMENTED; // Formerly used in Chocobo Dungeon but not implemented in this later version
+    sub_event_map[0x0c] = EVENT_FC_0C; // Formerly used in Chocobo Dungeon but not implemented in this later version. Aside from that, Vagrant Story uses this opcode for a different operation (See 0x8001B70C)
+    sub_event_map[0x0d] = EVENT_FC_0D; // Formerly used in Chocobo Dungeon but not implemented in this later version
     sub_event_map[0x0e] = EVENT_FC_0E;
     sub_event_map[0x0f] = EVENT_FC_0F;
     sub_event_map[0x10] = EVENT_ALLOC_RESERVED_VOICES; // Possible having different implementation before Chocobo Racing
@@ -733,10 +733,12 @@ bool AkaoTrack::readEvent() {
     }
 
     case EVENT_EXPRESSION_FADE_PER_NOTE: {
+      const u8 initial_expression = readByte(curOffset++);
       const u8 raw_length = readByte(curOffset++);
       const u16 length = raw_length == 0 ? 256 : raw_length;
       const u8 expression = readByte(curOffset++);
-      auto desc = fmt::format("Target Expression: {}  Duration: {}", expression, length);
+      auto desc = fmt::format("Initial Expression: {}  Target Expression: {}  Duration: {}",
+        initial_expression, expression, length);
       addGenericEvent(beginOffset, curOffset - beginOffset, "Expression Slide Per Note",
         desc, Type::ExpressionSlide);
       break;
@@ -1488,6 +1490,20 @@ bool AkaoTrack::readEvent() {
       break;
     }
 
+    case EVENT_FC_17: {
+      curOffset++;
+      addUnknown(beginOffset, curOffset - beginOffset);
+      logUnknownEvent(beginOffset);
+      break;
+    }
+
+    case EVENT_FC_18: {
+      curOffset += 2;
+      addUnknown(beginOffset, curOffset - beginOffset);
+      logUnknownEvent(beginOffset);
+      break;
+    }
+
     case EVENT_PATTERN: {
       const s16 relative_offset = readShort(curOffset);
       const u32 dest = curOffset + relative_offset + (version >= AkaoPs1Version::VERSION_3_0 ? 0 : 2);
@@ -1580,6 +1596,14 @@ bool AkaoTrack::readEvent() {
       addProgramChange(beginOffset, curOffset - beginOffset, progNum, false, "Program Change (Key-Split Instrument)");
       break;
     }
+
+    case EVENT_FE_1A:
+      addGenericEvent(beginOffset, curOffset - beginOffset, "Gap Before Next Note Off", "", Type::ChangeState);
+      break;
+
+    case EVENT_FE_1B:
+      addGenericEvent(beginOffset, curOffset - beginOffset, "Gap Before Next Note On", "", Type::ChangeState);
+      break;
 
     case EVENT_FE_1C: {
       curOffset++;
