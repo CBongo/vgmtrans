@@ -20,6 +20,24 @@ static constexpr u16 SEQ_PPQN = 48;
 static constexpr int MAX_TRACKS = 8;
 static constexpr u8 NOTE_VELOCITY = 100;
 
+// Returns the key that sounds for a key above the MIDI range. The driver doubles the pitch for every
+// octave, but the DSP only keeps the lowest 14 bits. The tuning of the sample is not considered.
+static u8 getAudibleKey(u8 key) {
+  static constexpr u16 PITCH_TABLE[12] = {
+      0x0879, 0x08fa, 0x0983, 0x0a14, 0x0aad, 0x0b50, 0x0bfc, 0x0cb2, 0x0d74, 0x0e41, 0x0f1a, 0x1000};
+
+  if (key <= 127) {
+    return key;
+  }
+
+  u8 driverKey = key - 10;
+  u32 pitch = (static_cast<u32>(PITCH_TABLE[driverKey % 12]) << (driverKey / 12 - 4)) & 0x3fff;
+  if (pitch == 0) {
+    return 127;
+  }
+  return static_cast<u8>(std::lround(69 + 12 * std::log2(pitch / 4096.0)));
+}
+
 //  **********
 //  AkaoSnesSeq
 //  **********
@@ -692,7 +710,8 @@ bool AkaoSnesTrack::readEvent(void) {
           addNoteByDur(beginOffset, curOffset - beginOffset, noteIndex + AkaoSnesDrumKitRgn::KEY_BIAS - transpose, NOTE_VELOCITY, dur, "Percussion Note with Duration");
         }
         else {
-          addNoteByDur(beginOffset, curOffset - beginOffset, note, NOTE_VELOCITY, dur);
+          u8 key = getAudibleKey(note + transpose);
+          addNoteByDur(beginOffset, curOffset - beginOffset, key - transpose, NOTE_VELOCITY, dur);
         }
 
         addTime(len);
