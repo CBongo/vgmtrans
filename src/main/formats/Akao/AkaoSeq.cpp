@@ -659,6 +659,12 @@ bool AkaoTrack::readEvent() {
       // change program to articulation number
       parentSeq->bUsesIndividualArts = true;
       const u8 artNum = readByte(curOffset++);
+      // In FF7, drum mode lasts until Drum Kit Off, and each drum note loads its own sample
+      if (drum && version == AkaoPs1Version::VERSION_1_0) {
+        addGenericEvent(beginOffset, curOffset - beginOffset, "Program Change",
+                        fmt::format("Program: {}", artNum), Type::ProgramChange);
+        break;
+      }
       addBankSelectNoItem(0);
       addProgramChange(beginOffset, curOffset - beginOffset, artNum);
       break;
@@ -1353,6 +1359,12 @@ bool AkaoTrack::readEvent() {
     case EVENT_PROGCHANGE_NO_ATTACK: {
       parentSeq->bUsesIndividualArts = true;
       const u8 artNum = readByte(curOffset++);
+      // In FF7, drum mode lasts until Drum Kit Off, and each drum note loads its own sample
+      if (drum && version == AkaoPs1Version::VERSION_1_0) {
+        addGenericEvent(beginOffset, curOffset - beginOffset, "Program Change w/o Attack Sample",
+                        fmt::format("Program: {}", artNum), Type::ProgramChange);
+        break;
+      }
       addBankSelectNoItem(0);
       addProgramChange(beginOffset, curOffset - beginOffset, artNum, false, "Program Change w/o Attack Sample");
       break;
