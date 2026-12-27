@@ -127,7 +127,7 @@ void AkaoInstrSet::useColl(const VGMColl* coll) {
 
     for (size_t i = 0; i < sampcoll->akArts.size(); i++) {
       const AkaoArt* art = &sampcoll->akArts[i];
-      auto newInstr = std::make_unique<AkaoInstr>(this, 0, 0, 0, sampcoll->starting_art_id + static_cast<u32>(i));
+      auto newInstr = std::make_unique<AkaoInstr>(this, 0, 0, 0, art->artID);
       auto* rawInstr = newInstr.get();
       auto* rgn = rawInstr->addRgn<AkaoRgn>(rawInstr, 0, 0);
 

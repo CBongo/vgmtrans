@@ -32,11 +32,11 @@ AkaoColl::mapSampleCollections() const {
 
   int cumulativeSamples = 0;
   for (auto *sampcoll : orderedSampColls) {
-    for (u32 i = 0; i < sampcoll->nNumArts; ++i) {
-      const u32 artId = sampcoll->starting_art_id + i;
-      artIdToArtMap[artId] = &sampcoll->akArts[i];
-      artIdToSampleNumMap[artId] = sampcoll->akArts[i].sample_num + cumulativeSamples;
-      artIdToSampCollMap[artId] = sampcoll;
+    // akArts can hold fewer than nNumArts articulations, because unused ones are skipped.
+    for (auto &art : sampcoll->akArts) {
+      artIdToArtMap[art.artID] = &art;
+      artIdToSampleNumMap[art.artID] = art.sample_num + cumulativeSamples;
+      artIdToSampCollMap[art.artID] = sampcoll;
     }
     cumulativeSamples += static_cast<int>(sampcoll->sampleCount());
   }
