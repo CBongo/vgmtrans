@@ -244,10 +244,11 @@ bool AkaoDrumKit::loadInstr() {
       rgn->setVolume(volume);
       rgn->addGeneralItem(rgn_offset, 1, "Associated Articulation ID");
       rgn->addGeneralItem(rgn_offset + 1, 1, "Relative Unity Key");
-      rgn->attackRate = readByte(offset() + 2);
-      rgn->sustainRate = readByte(offset() + 3);
-      rgn->sustainMode = readByte(offset() + 4);
-      rgn->releaseRate = readByte(offset() + 5);
+      rgn->hasEnvelope = true;
+      rgn->attackRate = readByte(rgn_offset + 2);
+      rgn->sustainRate = readByte(rgn_offset + 3);
+      rgn->sustainMode = readByte(rgn_offset + 4);
+      rgn->releaseRate = readByte(rgn_offset + 5);
       rgn->addADSRValue(rgn_offset + 2, 1, "ADSR Attack Rate");
       rgn->addADSRValue(rgn_offset + 3, 1, "ADSR Sustain Rate");
       rgn->addADSRValue(rgn_offset + 4, 1, "ADSR Sustain Mode");
@@ -322,6 +323,7 @@ bool AkaoRgn::loadRgn() {
   artNum = readByte(offset() + 0); //- first_sample_id;
   addKeyLow(readByte(offset() + 1), offset() + 1);
   addKeyHigh(readByte(offset() + 2), offset() + 2);
+  hasEnvelope = true;
   attackRate = readByte(offset() + 3);
   sustainRate = readByte(offset() + 4);
   sustainMode = readByte(offset() + 5);

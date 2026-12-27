@@ -85,15 +85,16 @@ bool AkaoColl::loadMain() {
         rgn->setSampNum(itSampleNum->second);
       }
 
-      // TODO: confirm the actual logic. This is simply a guess.
       u16 adsr1 = art->ADSR1;
       u16 adsr2 = art->ADSR2;
-      adsr1 &= ~0x7F00;
-      adsr1 |= (rgn->attackRate & 0x7F) << 8;
-      adsr2 &= ~0xFFDF;
-      adsr2 |= (rgn->sustainRate & 0x7F) << 6;
-      adsr2 |= (rgn->sustainMode & 0x07) << 13;
-      adsr2 |= (rgn->releaseRate & 0x1F);
+      if (rgn->hasEnvelope) {
+        adsr1 &= ~0x7F00;
+        adsr1 |= (rgn->attackRate & 0x7F) << 8;
+        adsr2 &= ~0xFFDF;
+        adsr2 |= (rgn->sustainRate & 0x7F) << 6;
+        adsr2 |= (rgn->sustainMode & 0x07) << 13;
+        adsr2 |= (rgn->releaseRate & 0x1F);
+      }
 
       psxConvADSR<AkaoRgn>(rgn, adsr1, adsr2, false);
       if (instr->bDrumKit)

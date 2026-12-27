@@ -112,10 +112,11 @@ class AkaoRgn final :
   unsigned short adsr2;  //raw psx ADSR2 value (articulation data)
   u8 artNum;
   u8 drumRelUnityKey;
-  u8 attackRate;
-  u8 sustainRate;
-  u8 sustainMode;
-  u8 releaseRate;
+  bool hasEnvelope{false};  // if false, the articulation's envelope is used unchanged
+  u8 attackRate{0};
+  u8 sustainRate{0};
+  u8 sustainMode{0};
+  u8 releaseRate{0};
 };
 
 
