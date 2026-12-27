@@ -668,6 +668,7 @@ bool AkaoTrack::readEvent() {
       const u8 delta_time = readByte(curOffset++);
       last_delta_time = one_time_delta_time = delta_time;
       use_one_time_delta_time = true;
+      delta_time_overwrite = 0;
       auto desc = fmt::format("Length: {}", delta_time);
       addGenericEvent(beginOffset, curOffset - beginOffset, "Next Note Length", desc, Type::DurationChange);
       break;
@@ -1101,8 +1102,10 @@ bool AkaoTrack::readEvent() {
 
     case EVENT_FIXED_DURATION: {
       const s8 relative_length = readByte(curOffset++);
-      const s16 length = std::min(std::max(last_delta_time + relative_length, 1), 255);
-      delta_time_overwrite = length;
+      // 0 turns the fixed length off
+      delta_time_overwrite = relative_length == 0
+          ? 0
+          : static_cast<u16>(std::clamp(last_delta_time + relative_length, 1, 255));
       auto desc = fmt::format("Duration (Relative Amount): {}", relative_length);
       addGenericEvent(beginOffset, curOffset - beginOffset, "Fixed Note Length", desc, Type::DurationChange);
       break;
