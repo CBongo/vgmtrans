@@ -9,6 +9,7 @@
 #include "AkaoFormatVersion.h"
 #include "base/Types.h"
 #include "SeqTrack.h"
+#include "automation/SeqAutomation.h"
 #include "VGMSeq.h"
 
 #include <array>
@@ -225,6 +226,8 @@ class AkaoTrack final
   }
 
  protected:
+  void addTime(u32 delta) override;
+
   bool slur;
   bool legato;
   bool portamento;
@@ -239,6 +242,9 @@ class AkaoTrack final
   u16 delta_time_overwrite;
   s8 tuning;
   std::vector<u32> conditional_jump_destinations;
+  SeqAutomatedValue<double> volumeFade;
+  SeqAutomatedValue<double> expressionFade;  // signed
+  SeqAutomatedValue<double> panFade;
 
  private:
   void logUnknownEvent(u32 beginOffset) const;

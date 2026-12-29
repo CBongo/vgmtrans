@@ -9,10 +9,11 @@
 #include "AkaoInstr.h"
 #include "base/Types.h"
 #include "LogManager.h"
+#include "ScaleConversion.h"
 
 #include <algorithm>
 #include <bitset>
-#include <cstdlib>
+#include <cmath>
 
 #include "spdlog/fmt/fmt.h"
 
@@ -25,8 +26,8 @@ static constexpr u8 NOTE_VELOCITY = 127;
 
 // The driver reads expression as a signed byte. A negative value inverts the phase, which MIDI can't
 // express, so only its magnitude matters here.
-static u8 expressionLevel(u8 raw) {
-  return static_cast<u8>(std::min(std::abs(static_cast<s8>(raw)), 127));
+static u8 expressionLevel(double expression) {
+  return static_cast<u8>(std::min(std::lround(std::abs(expression)), 127L));
 }
 
 AkaoSeq::AkaoSeq(RawFile *file, u32 offset, AkaoPs1Version version, std::string name)
@@ -560,6 +561,32 @@ void AkaoTrack::resetVars() {
   tuning = 0;
 
   conditional_jump_destinations.clear();
+
+  volumeFade.reset(127);
+  expressionFade.reset(127);
+  panFade.reset(64);
+}
+
+// In every tick, the driver runs the commands of a voice and then its fades, so a fade takes its first
+// step in the tick of its command. Going tick by tick lets a later command end a fade.
+void AkaoTrack::addTime(u32 delta) {
+  if (readMode == READMODE_CONVERT_TO_MIDI) {
+    const auto step = [this](SeqAutomatedValue<double>& fade, auto toMidi, auto insert, u32 time) {
+      const auto tick = fade.tick();
+      if (tick.active() && toMidi(tick.current) != toMidi(tick.previous))
+        (pMidiTrack->*insert)(channel, toMidi(tick.current), time);
+    };
+    const auto levelToMidi = [](double level) { return convert7bitPercentAmpToStdMidiVal(expressionLevel(level)); };
+    const auto panToMidi = [](double pan) {
+      return convert7bitLinearPercentPanValToStdMidiVal(static_cast<u8>(std::lround(pan)));
+    };
+    for (u32 time = getTime(), end = time + delta; time < end; time++) {
+      step(volumeFade, levelToMidi, &MidiTrack::insertVol, time);
+      step(expressionFade, levelToMidi, &MidiTrack::insertExpression, time);
+      step(panFade, panToMidi, &MidiTrack::insertPan, time);
+    }
+  }
+  SeqTrack::addTime(delta);
 }
 
 bool AkaoTrack::readEvent() {
@@ -683,6 +710,7 @@ bool AkaoTrack::readEvent() {
 
     case EVENT_VOLUME: {
       const u8 vol = readByte(curOffset++);
+      volumeFade.setCurrentPreservingMotion(vol);  // the only one of the three that doesn't end a fade
       addVol(beginOffset, curOffset - beginOffset, vol);
       break;
     }
@@ -691,7 +719,9 @@ bool AkaoTrack::readEvent() {
       const u8 raw_length = readByte(curOffset++);
       const u16 length = raw_length == 0 ? 256 : raw_length;
       const u8 vol = readByte(curOffset++);
-      addVolSlide(beginOffset, curOffset - beginOffset, length, vol);
+      volumeFade.begin(SeqMotionPlan<double>::targetOverTicks(vol, length));
+      auto desc = fmt::format("Target Volume: {}  Duration: {}", vol, length);
+      addGenericEvent(beginOffset, curOffset - beginOffset, "Volume Slide", desc, Type::VolumeSlide);
       break;
     }
 
@@ -723,16 +753,19 @@ bool AkaoTrack::readEvent() {
       break;
 
     case EVENT_EXPRESSION: {
-      const u8 expression = expressionLevel(readByte(curOffset++));
-      addExpression(beginOffset, curOffset - beginOffset, expression);
+      const s8 expression = static_cast<s8>(readByte(curOffset++));
+      expressionFade.setCurrent(expression);
+      addExpression(beginOffset, curOffset - beginOffset, expressionLevel(expression));
       break;
     }
 
     case EVENT_EXPRESSION_FADE: {
       const u8 raw_length = readByte(curOffset++);
       const u16 length = raw_length == 0 ? 256 : raw_length;
-      const u8 expression = expressionLevel(readByte(curOffset++));
-      addExpressionSlide(beginOffset, curOffset - beginOffset, length, expression);
+      const s8 expression = static_cast<s8>(readByte(curOffset++));
+      expressionFade.begin(SeqMotionPlan<double>::targetOverTicks(expression, length));
+      auto desc = fmt::format("Target Expression: {}  Duration: {}", expression, length);
+      addGenericEvent(beginOffset, curOffset - beginOffset, "Expression Slide", desc, Type::ExpressionSlide);
       break;
     }
 
@@ -749,6 +782,7 @@ bool AkaoTrack::readEvent() {
     case EVENT_PAN: {
       // TODO: volume balance conversion
       const u8 pan = readByte(curOffset++); // 0-127
+      panFade.setCurrent(pan);
       addPan(beginOffset, curOffset - beginOffset, pan);
       break;
     }
@@ -758,7 +792,9 @@ bool AkaoTrack::readEvent() {
       const u8 raw_length = readByte(curOffset++);
       const u16 length = raw_length == 0 ? 256 : raw_length;
       const u8 pan = readByte(curOffset++);
-      addPanSlide(beginOffset, curOffset - beginOffset, length, pan);
+      panFade.begin(SeqMotionPlan<double>::targetOverTicks(pan, length));
+      auto desc = fmt::format("Target Pan: {}  Duration: {}", pan, length);
+      addGenericEvent(beginOffset, curOffset - beginOffset, "Pan Slide", desc, Type::PanSlide);
       break;
     }
 
