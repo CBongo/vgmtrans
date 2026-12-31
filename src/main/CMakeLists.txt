@@ -249,6 +249,9 @@ target_sources(vgmtranscore
     formats/RareSnes/RareSnesInstr.cpp
     formats/RareSnes/RareSnesScanner.cpp
     formats/RareSnes/RareSnesSeq.cpp
+    formats/SSsqPS1/SSsqPS1Instr.cpp
+    formats/SSsqPS1/SSsqPS1Scanner.cpp
+    formats/SSsqPS1/SSsqPS1Seq.cpp
     formats/SegSat/SegSatInstrSet.cpp
     formats/SegSat/SegSatScanner.cpp
     formats/SegSat/SegSatSeq.cpp
@@ -441,6 +444,10 @@ target_sources(vgmtranscore
       formats/RareSnes/RareSnesInstr.h
       formats/RareSnes/RareSnesScanner.h
       formats/RareSnes/RareSnesSeq.h
+      formats/SSsqPS1/SSsqPS1Format.h
+      formats/SSsqPS1/SSsqPS1Instr.h
+      formats/SSsqPS1/SSsqPS1Scanner.h
+      formats/SSsqPS1/SSsqPS1Seq.h
       formats/SegSat/SegSatFormat.h
       formats/SegSat/SegSatInstrSet.h
       formats/SegSat/SegSatScanner.h

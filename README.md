@@ -69,6 +69,7 @@ The following formats are supported with varying degrees of accuracy:
 * Heartbeat's sequence format used in *Dragon Quest* games (.seqq)
 * Konami's sequence format known as KDT1
 * Sony's sequence and instrument formats (.seq, .vab)
+* Sequence and instrument format used in *The Legend of Dragoon* (SSsq/SShd)
 * SquareSoft's format known as AKAO – sequences and instruments
 * SquareSoft's format used in games such as *Final Fantasy Tactics* (smds/dwds)
 * Tamsoft's sequence and instrument formats (.tsq, .tvb)
